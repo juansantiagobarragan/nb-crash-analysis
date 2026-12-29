@@ -85,13 +85,11 @@ def hour_label(h):
 
 def rank_table(counts, label, shorten):
     """Ranked table with short names and a bar for each count."""
-    t = pd.DataFrame({"#": range(1, len(counts) + 1),
-                      label: [shorten(x) for x in counts.index],
+    t = pd.DataFrame({label: [shorten(x) for x in counts.index],
                       "Crashes": counts.values})
     st.dataframe(
         t, hide_index=True, width="stretch",
         column_config={
-            "#": st.column_config.NumberColumn(width=40),
             label: st.column_config.TextColumn(width="large"),
             "Crashes": st.column_config.ProgressColumn(
                 format="%d", min_value=0, max_value=int(counts.max()) if len(counts) else 1, width="medium"),
