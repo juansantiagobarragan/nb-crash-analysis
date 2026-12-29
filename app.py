@@ -1,3 +1,4 @@
+import html
 import re
 import pandas as pd
 import folium
@@ -84,16 +85,42 @@ def hour_label(h):
 
 
 def rank_table(counts, label, shorten):
-    """Ranked table with short names and a bar for each count."""
-    t = pd.DataFrame({label: [shorten(x) for x in counts.index],
-                      "Crashes": counts.values})
-    st.dataframe(
-        t, hide_index=True, width="stretch",
-        column_config={
-            label: st.column_config.TextColumn(width="large"),
-            "Crashes": st.column_config.ProgressColumn(
-                format="%d", min_value=0, max_value=int(counts.max()) if len(counts) else 1, width="medium"),
-        })
+    """Ranked 'bar list': each label sits on a tinted bar sized to its count."""
+    if counts.empty:
+        st.write("Nothing to show for these filters.")
+        return
+    top = counts.max()
+    total = counts.sum()
+    rows = []
+    for i, (name, n) in enumerate(counts.items(), start=1):
+        pct = 100 * n / top
+        lead = " lead" if i == 1 else ""
+        rows.append(
+            f'<div class="bl-row{lead}">'
+            f'<span class="bl-rank">{i}</span>'
+            f'<div class="bl-track"><div class="bl-fill" style="width:{pct:.1f}%"></div>'
+            f'<span class="bl-name">{html.escape(str(shorten(name)))}</span></div>'
+            f'<span class="bl-val">{int(n)}</span></div>')
+    st.html(f"""
+<style>
+.bl {{ font-family: inherit; color: inherit; }}
+.bl-head {{ display:flex; justify-content:space-between; font-size:0.8rem; opacity:0.6;
+            padding:0 0 6px 30px; text-transform:uppercase; letter-spacing:0.04em; }}
+.bl-row {{ display:flex; align-items:center; gap:10px; margin:6px 0; }}
+.bl-rank {{ width:20px; text-align:right; font-size:0.85rem; opacity:0.5;
+            font-variant-numeric: tabular-nums; }}
+.bl-track {{ position:relative; flex:1; height:36px; border-radius:8px; overflow:hidden; background:rgba(128,128,128,0.08); }}
+.bl-fill {{ position:absolute; inset:0 auto 0 0; background:rgba(220,60,60,0.22);
+            border-radius:8px; }}
+.bl-row.lead .bl-fill {{ background:rgba(220,60,60,0.45); }}
+.bl-name {{ position:relative; line-height:36px; padding-left:12px; font-size:0.95rem;
+            white-space:nowrap; }}
+.bl-val {{ width:44px; text-align:right; font-weight:600; font-variant-numeric: tabular-nums; }}
+</style>
+<div class="bl">
+  <div class="bl-head"><span>{label}</span><span>Crashes</span></div>
+  {''.join(rows)}
+</div>""")
 
 
 # ---------- Sidebar filters ----------
