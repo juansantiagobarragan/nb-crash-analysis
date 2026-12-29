@@ -17,9 +17,9 @@ df = load_data()
 
 SEVERITY_ORDER = ["No Apparent Injury (O)", "Possible Injury (C)", "Suspected Minor Injury (B)",
                   "Suspected Serious Injury (A)", "Fatal Injury (K)"]
-SEVERITY_COLORS = {"Fatal Injury (K)": "black", "Suspected Serious Injury (A)": "darkred",
-                   "Possible Injury (C)": "yellow", "Suspected Minor Injury (B)": "orange",
-                   "No Apparent Injury (O)": "green"}
+SEVERITY_COLORS = {"Fatal Injury (K)": "#000000", "Suspected Serious Injury (A)": "#b13e53",
+                   "Possible Injury (C)": "#ffcd75", "Suspected Minor Injury (B)": "#ef7d57",
+                   "No Apparent Injury (O)": "#38b764"}
 SERIOUS = ["Suspected Serious Injury (A)", "Fatal Injury (K)"]
 DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 SEV_SHORT = {"No Apparent Injury (O)": "No injury", "Possible Injury (C)": "Possible",
@@ -32,8 +32,8 @@ TYPE_SHORT = {"Same Direction (Rear End)": "Rear end", "Same Direction (Side Swi
               "Opposite Direction (Head On, Angular)": "Head-on", "Opposite Direction (Side Swipe)": "Opposite sideswipe",
               "Struck Parked Vehicle": "Parked vehicle", "Left Turn/U Turn": "Left/U-turn"}
 ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
-BASE_TILES = ESRI.format("World_Light_Gray_Base")
-LABEL_TILES = ESRI.format("World_Light_Gray_Reference")
+BASE_TILES = ESRI.format("World_Dark_Gray_Base")
+LABEL_TILES = ESRI.format("World_Dark_Gray_Reference")
 
 
 ABBREV = {"Avenue": "Ave", "Street": "St", "Boulevard": "Blvd", "Road": "Rd", "Place": "Pl",
@@ -103,19 +103,20 @@ def rank_table(counts, label, shorten):
             f'<span class="bl-val">{int(n)}</span></div>')
     st.html(f"""
 <style>
-.bl {{ font-family: inherit; color: inherit; }}
-.bl-head {{ display:flex; justify-content:space-between; font-size:0.8rem; opacity:0.6;
-            padding:0 0 6px 30px; text-transform:uppercase; letter-spacing:0.04em; }}
-.bl-row {{ display:flex; align-items:center; gap:10px; margin:6px 0; }}
-.bl-rank {{ width:20px; text-align:right; font-size:0.85rem; opacity:0.5;
-            font-variant-numeric: tabular-nums; }}
-.bl-track {{ position:relative; flex:1; height:36px; border-radius:8px; overflow:hidden; background:rgba(128,128,128,0.08); }}
-.bl-fill {{ position:absolute; inset:0 auto 0 0; background:rgba(220,60,60,0.22);
-            border-radius:8px; }}
-.bl-row.lead .bl-fill {{ background:rgba(220,60,60,0.45); }}
-.bl-name {{ position:relative; line-height:36px; padding-left:12px; font-size:0.95rem;
-            white-space:nowrap; }}
-.bl-val {{ width:44px; text-align:right; font-weight:600; font-variant-numeric: tabular-nums; }}
+.bl {{ color: inherit; font-family: inherit; }}
+.bl-head {{ display:flex; justify-content:space-between; font-size:0.75rem; color:#94b0c2;
+            padding:0 0 8px 34px; text-transform:uppercase; letter-spacing:0.08em; }}
+.bl-row {{ display:flex; align-items:center; gap:12px; margin:8px 0; }}
+.bl-rank {{ width:22px; text-align:right; font-size:0.9rem; color:#94b0c2; }}
+.bl-track {{ position:relative; flex:1; height:34px; background:#262b44;
+             box-shadow: 0 0 0 2px #333c57; }}
+.bl-fill {{ position:absolute; inset:0 auto 0 0; background:#5d275d;
+            box-shadow: inset -4px 0 0 #b13e53; }}
+.bl-row.lead .bl-fill {{ background:#b13e53; box-shadow: inset -4px 0 0 #ef7d57; }}
+.bl-name {{ position:relative; line-height:34px; padding-left:12px; font-size:1rem; white-space:nowrap;
+            text-shadow: 2px 2px 0 #1a1c2c; }}
+.bl-val {{ width:48px; text-align:right; font-size:1.1rem; font-weight:700; color:#ffcd75;
+           text-shadow: 2px 2px 0 #1a1c2c; }}
 </style>
 <div class="bl">
   <div class="bl-head"><span>{label}</span><span>Crashes</span></div>
@@ -195,7 +196,7 @@ with tab_map:
                 radius=max(4, 30 * row["crashes"] / biggest),
                 popup=f"{short_inter(name)}: {int(row['crashes'])} crashes",
                 tooltip=f"{short_inter(name)} ({int(row['crashes'])})",
-                color="red", fill=True, fill_opacity=0.5,
+                color="#ef7d57", weight=2, fill=True, fill_color="#b13e53", fill_opacity=0.55,
             ).add_to(m)
         for _, row in peds.dropna(subset=["latitude", "longitude"]).iterrows():
             sev = row["Highest Injury Severity Rating"]
@@ -203,7 +204,8 @@ with tab_map:
                 location=[row["latitude"], row["longitude"]], radius=5,
                 popup=f"{short_street(row['streetname'])}: {SEV_SHORT.get(sev, sev)}",
                 tooltip=short_street(row["streetname"]),
-                color=SEVERITY_COLORS.get(sev, "gray"), fill=True, fill_opacity=1,
+                color="#f4f4f4", weight=1, fill=True,
+                fill_color=SEVERITY_COLORS.get(sev, "#94b0c2"), fill_opacity=1,
             ).add_to(m)
         map_html = m.get_root().render()
         if hasattr(st, "iframe"):
