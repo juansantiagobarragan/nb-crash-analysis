@@ -1,0 +1,31 @@
+# Pixel / retro arcade theme for Safer Roads
+# Colors come from the "Sweetie 16" pixel-art palette.
+
+[theme]
+base = "dark"
+primaryColor = "#ef7d57"
+backgroundColor = "#1a1c2c"
+secondaryBackgroundColor = "#333c57"
+textColor = "#f4f4f4"
+linkColor = "#41a6f6"
+borderColor = "#566c86"
+showWidgetBorder = true
+baseRadius = "none"
+buttonRadius = "none"
+
+# Readable pixel font for body text, chunky arcade font for headings
+font = "'Pixelify Sans':https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap, sans-serif"
+headingFont = "'Press Start 2P':https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap, monospace"
+codeFont = "'VT323':https://fonts.googleapis.com/css2?family=VT323&display=swap, monospace"
+baseFontSize = 17
+headingFontSizes = ["1.9rem", "1.25rem", "1rem", "0.9rem", "0.8rem", "0.75rem"]
+headingFontWeights = 400
+metricValueFontSize = "2.4rem"
+
+chartCategoricalColors = ["#ef7d57", "#41a6f6", "#38b764", "#ffcd75", "#b13e53", "#73eff7"]
+
+[theme.sidebar]
+backgroundColor = "#29366f"
+secondaryBackgroundColor = "#333c57"
+headingFont = "'Press Start 2P':https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap, monospace"
+headingFontSizes = ["1rem", "0.9rem", "0.8rem"]
