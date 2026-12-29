@@ -1,3 +1,4 @@
+import re
 import pandas as pd
 import folium
 import pydeck as pdk
@@ -29,12 +30,72 @@ LIGHT_SHORT = {"Daylight": "Daylight", "Dark (street lights on, continuous)": "D
 TYPE_SHORT = {"Same Direction (Rear End)": "Rear end", "Same Direction (Side Swipe)": "Sideswipe",
               "Opposite Direction (Head On, Angular)": "Head-on", "Opposite Direction (Side Swipe)": "Opposite sideswipe",
               "Struck Parked Vehicle": "Parked vehicle", "Left Turn/U Turn": "Left/U-turn"}
-TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+BASE_TILES = ESRI.format("World_Light_Gray_Base")
+LABEL_TILES = ESRI.format("World_Light_Gray_Reference")
+
+
+ABBREV = {"Avenue": "Ave", "Street": "St", "Boulevard": "Blvd", "Road": "Rd", "Place": "Pl",
+          "Lane": "Ln", "Drive": "Dr", "Highway": "Hwy"}
+
+
+def short_street(name):
+    """'NJ 27 (French Street)' -> 'French St (Rt 27)', 'George Street (MIDDLESEX COUNTY 672)' -> 'George St'."""
+    if not isinstance(name, str):
+        return name
+    m = re.match(r"^(.*?)\s*\((.*)\)\s*$", name)
+    base, extra = (m.group(1), m.group(2)) if m else (name, "")
+    route = re.match(r"^(NJ|US|Rt|CR|I)[\s-]*(\d+)$", base.strip())
+    if route:
+        num = route.group(2)
+        label = f"US {num}" if route.group(1) == "US" else f"Route {num}"
+        if extra and "Hwy" not in extra and "Highway" not in extra and "COUNTY" not in extra.upper():
+            label = f"{extra} ({label.replace('Route', 'Rt')})"
+    else:
+        label = base
+    for long, abbr in ABBREV.items():
+        label = re.sub(rf"\b{long}\b", abbr, label)
+    return label.strip()
+
+
+def short_inter(label):
+    if not isinstance(label, str):
+        return label
+    # split on " & " only outside parentheses (some highway names contain "&")
+    parts, depth, cur = [], 0, ""
+    i = 0
+    while i < len(label):
+        ch = label[i]
+        depth += ch == "("
+        depth -= ch == ")"
+        if depth == 0 and label.startswith(" & ", i):
+            parts.append(cur)
+            cur, i = "", i + 3
+            continue
+        cur += ch
+        i += 1
+    parts.append(cur)
+    return " & ".join(short_street(p) for p in parts)
 
 
 def hour_label(h):
     h = int(h)
     return "12am" if h == 0 else "12pm" if h == 12 else f"{h}am" if h < 12 else f"{h - 12}pm"
+
+
+def rank_table(counts, label, shorten):
+    """Ranked table with short names and a bar for each count."""
+    t = pd.DataFrame({"#": range(1, len(counts) + 1),
+                      label: [shorten(x) for x in counts.index],
+                      "Crashes": counts.values})
+    st.dataframe(
+        t, hide_index=True, width="stretch",
+        column_config={
+            "#": st.column_config.NumberColumn(width=40),
+            label: st.column_config.TextColumn(width="large"),
+            "Crashes": st.column_config.ProgressColumn(
+                format="%d", min_value=0, max_value=int(counts.max()) if len(counts) else 1, width="medium"),
+        })
 
 
 # ---------- Sidebar filters ----------
@@ -78,7 +139,7 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Crashes" + (" (filtered)" if filtered else ""), f"{len(f):,}")
 if len(top_inter):
     c2.metric("Most at one intersection", int(top_inter.iloc[0]),
-              help=top_inter.index[0])
+              help=short_inter(top_inter.index[0]))
 c3.metric("Peak hour", hour_label(f["hour"].value_counts().idxmax()))
 c4.metric("Serious or fatal", int(f["Highest Injury Severity Rating"].isin(SERIOUS).sum()))
 
@@ -100,21 +161,23 @@ with tab_map:
                        crashes=("intersection", "size"))
                   .sort_values("crashes", ascending=False).head(15))
 
-        m = folium.Map(location=[40.49, -74.445], zoom_start=14, tiles=TILES, attr="Esri")
+        m = folium.Map(location=[40.49, -74.445], zoom_start=14, tiles=BASE_TILES, attr="Esri")
+        folium.TileLayer(LABEL_TILES, attr="Esri", overlay=True, control=False).add_to(m)
         biggest = spots["crashes"].max() if len(spots) else 1
         for name, row in spots.iterrows():
             folium.CircleMarker(
                 location=[row["latitude"], row["longitude"]],
                 radius=max(4, 30 * row["crashes"] / biggest),
-                popup=f"{name}: {int(row['crashes'])} crashes",
-                tooltip=f"{name} ({int(row['crashes'])})",
+                popup=f"{short_inter(name)}: {int(row['crashes'])} crashes",
+                tooltip=f"{short_inter(name)} ({int(row['crashes'])})",
                 color="red", fill=True, fill_opacity=0.5,
             ).add_to(m)
         for _, row in peds.dropna(subset=["latitude", "longitude"]).iterrows():
             sev = row["Highest Injury Severity Rating"]
             folium.CircleMarker(
                 location=[row["latitude"], row["longitude"]], radius=5,
-                popup=f"{row['streetname']}: {sev}", tooltip=str(row["streetname"]),
+                popup=f"{short_street(row['streetname'])}: {SEV_SHORT.get(sev, sev)}",
+                tooltip=short_street(row["streetname"]),
                 color=SEVERITY_COLORS.get(sev, "gray"), fill=True, fill_opacity=1,
             ).add_to(m)
         map_html = m.get_root().render()
@@ -138,8 +201,7 @@ with tab_map:
         ), height=600)
 
     st.subheader("Top 10 intersections by crash count")
-    t = top_inter.head(10).rename_axis("Intersection").reset_index(name="Crashes")
-    st.dataframe(t, hide_index=True, width="stretch")
+    rank_table(top_inter.head(10), "Intersection", short_inter)
     st.caption("Crash count reflects traffic volume as well as risk: busy roads see more crashes simply "
                "because more cars use them.")
 
@@ -185,8 +247,7 @@ with tab_peds:
         col1, col2 = st.columns(2)
         with col1:
             st.markdown("**Top 10 streets**")
-            ps = peds["streetname"].value_counts().head(10).rename_axis("Street").reset_index(name="Crashes")
-            st.dataframe(ps, hide_index=True, width="stretch")
+            rank_table(peds["streetname"].value_counts().head(10), "Street", short_street)
         with col2:
             st.markdown("**Injury severity**")
             sev = peds["Highest Injury Severity Rating"].value_counts().reindex(SEVERITY_ORDER, fill_value=0)
@@ -200,7 +261,7 @@ with tab_peds:
 with tab_lookup:
     st.subheader("Intersection report card")
     all_top = df["intersection"].value_counts().head(25).index.tolist()
-    choice = st.selectbox("Pick an intersection (top 25 overall)", all_top)
+    choice = st.selectbox("Pick an intersection (top 25 overall)", all_top, format_func=short_inter)
     sub = f[f["intersection"] == choice]
     if sub.empty:
         st.write("No crashes at this intersection match the current filters.")
