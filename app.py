@@ -6,6 +6,8 @@ import pydeck as pdk
 import streamlit as st
 import streamlit.components.v1 as components
 
+from timelapse import timelapse_map
+
 st.set_page_config(page_title="Safer Roads: New Brunswick", layout="wide", page_icon="🚙")
 
 # Tighter top spacing: Streamlit leaves a tall gap above the page and sidebar by default
@@ -215,7 +217,7 @@ tab_map, tab_when, tab_peds, tab_lookup, tab_about = st.tabs(
 # ---------- Map tab ----------
 with tab_map:
     st.subheader("Which intersections have the most crashes?")
-    view = st.radio("View", ["Hotspots (2D)", "Density (3D)"], horizontal=True,
+    view = st.radio("View", ["Hotspots (2D)", "Time-lapse", "Density (3D)"], horizontal=True,
                     label_visibility="collapsed")
 
     if view == "Hotspots (2D)":
@@ -254,6 +256,14 @@ with tab_map:
             components.html(map_html, height=600)
         st.markdown("🟢 No apparent injury &nbsp; 🟡 Possible injury &nbsp; 🟠 Minor injury "
                     "&nbsp; 🔴 Serious injury &nbsp; ⚫ Fatal")
+    elif view == "Time-lapse":
+        st.write("Press play to watch a day of crashes unfold, hour by hour from midnight to 11pm "
+                 "(all of 2025 combined). Click any bar to jump to that hour. The sidebar filters apply.")
+        tl_html = timelapse_map(f, BASE_TILES, LABEL_TILES)
+        if hasattr(st, "iframe"):
+            st.iframe(tl_html, height=600)
+        else:
+            components.html(tl_html, height=600)
     else:
         st.write("Every crash for the current filters, stacked into columns. Taller and darker columns mean "
                  "more crashes in that spot. Drag to pan, right-click and drag to tilt.")
