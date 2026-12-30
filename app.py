@@ -345,14 +345,15 @@ with tab_lookup:
         st.info(f"{dark:.0%} of these crashes happened after dark, {wet:.0%} on wet, snowy or icy roads, "
                 f"and {ped_share:.0%} involved a pedestrian.")
 
-        st.markdown("**Which road and direction**")
-        st.caption("The road each crash happened on and the direction of travel on that road.")
-        by_dir = sub.dropna(subset=["direction"])
-        labels = by_dir["streetname"].map(short_street) + " · " + by_dir["direction"].str.lower() + "bound"
-        rank_table(labels.value_counts(), "Road and direction", lambda x: x)
-        unknown = sub["direction"].isna().sum()
-        if unknown:
-            st.caption(f"{unknown} crash report(s) here didn't record a direction.")
+        if "direction" in sub.columns:
+            st.markdown("**Which road and direction**")
+            st.caption("The road each crash happened on and the direction of travel on that road.")
+            by_dir = sub.dropna(subset=["direction"])
+            labels = by_dir["streetname"].map(short_street) + " · " + by_dir["direction"].str.lower() + "bound"
+            rank_table(labels.value_counts(), "Road and direction", lambda x: x)
+            unknown = sub["direction"].isna().sum()
+            if unknown:
+                st.caption(f"{unknown} crash report(s) here didn't record a direction.")
 
         col1, col2 = st.columns(2)
         with col1:
