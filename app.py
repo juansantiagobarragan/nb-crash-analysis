@@ -8,6 +8,15 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Safer Roads: New Brunswick", layout="wide", page_icon="🚙")
 
+# Tighter top spacing: Streamlit leaves a tall gap above the page and sidebar by default
+st.html("""
+<style>
+[data-testid="stMainBlockContainer"], .block-container { padding-top: 2.5rem; }
+[data-testid="stSidebarUserContent"] { padding-top: 0.5rem; }
+[data-testid="stSidebarHeader"] { height: 2.5rem; min-height: 2.5rem; padding-top: 0.75rem; }
+</style>
+""")
+
 # ---------- Data ----------
 @st.cache_data
 def load_data():
@@ -166,7 +175,7 @@ if serious_only:
 filtered = len(f) != len(df)
 
 # ---------- Header ----------
-st.title("Safer Roads: New Brunswick", text_alignment="center")
+st.title("Safer Roads: New Brunswick", text_alignment="center", anchor=False)
 st.caption("Analyzing crashes in the City of New Brunswick to help emergency services allocate resources",
            text_alignment="center")
 
