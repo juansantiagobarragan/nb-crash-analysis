@@ -1,31 +1,28 @@
-# Pixel / retro arcade theme for Safer Roads
-# Colors come from the "Sweetie 16" pixel-art palette.
+# "Sapphire" light theme for Safer Roads
+# Palette accents: #0474C4  #5379AE  #A8C4EC  #06457F  #262B40
 
 [theme]
-base = "dark"
-primaryColor = "#ef7d57"
-backgroundColor = "#1a1c2c"
-secondaryBackgroundColor = "#333c57"
-textColor = "#f4f4f4"
-linkColor = "#41a6f6"
-borderColor = "#566c86"
+base = "light"
+primaryColor = "#0474C4"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF3FB"
+textColor = "#262B40"
+linkColor = "#0474C4"
+borderColor = "#C9D8F0"
 showWidgetBorder = true
 baseRadius = "none"
 buttonRadius = "none"
 
-# Readable pixel font for body text, chunky arcade font for headings
-font = "'Pixelify Sans':https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap, sans-serif"
-headingFont = "'Press Start 2P':https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap, monospace"
-codeFont = "'VT323':https://fonts.googleapis.com/css2?family=VT323&display=swap, monospace"
-baseFontSize = 17
-headingFontSizes = ["1.9rem", "1.25rem", "1rem", "0.9rem", "0.8rem", "0.75rem"]
-headingFontWeights = 400
-metricValueFontSize = "2.4rem"
+# Clean, legible fonts
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap, monospace"
+baseFontSize = 16
+headingFontWeights = [700, 600, 600, 600, 600, 600]
 
-chartCategoricalColors = ["#ef7d57", "#41a6f6", "#38b764", "#ffcd75", "#b13e53", "#73eff7"]
+chartCategoricalColors = ["#0474C4", "#5379AE", "#A8C4EC", "#06457F", "#262B40"]
 
 [theme.sidebar]
-backgroundColor = "#29366f"
-secondaryBackgroundColor = "#333c57"
-headingFont = "'Press Start 2P':https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap, monospace"
-headingFontSizes = ["1rem", "0.9rem", "0.8rem"]
+backgroundColor = "#F4F7FC"
+secondaryBackgroundColor = "#FFFFFF"
+borderColor = "#C9D8F0"
