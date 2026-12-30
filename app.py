@@ -130,14 +130,25 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 WEEKEND = ["Saturday", "Sunday"]
 BAD_ROADS = ["Wet", "Snowy", "Icy", "Slush"]
 
+DEFAULTS = {"f_hours": (0, 23), "f_days": "All", "f_kind": "All", "f_road": "All", "f_serious": False}
+for k, v in DEFAULTS.items():
+    st.session_state.setdefault(k, v)
+
+
+def reset_filters():
+    for k, v in DEFAULTS.items():
+        st.session_state[k] = v
+
+
 st.sidebar.header("Filters")
 
-hours = st.sidebar.slider("Time of day", 0, 23, (0, 23), format="%d:00")
-day_choice = st.sidebar.segmented_control("Days", ["All", "Weekday", "Weekend"], default="All") or "All"
-crash_kind = st.sidebar.segmented_control("Crash type", ["All", "Pedestrian", "Cyclist"], default="All") or "All"
-road_choice = st.sidebar.segmented_control("Road surface", ["All", "Dry", "Wet or icy"], default="All",
+hours = st.sidebar.slider("Time of day", 0, 23, format="%d:00", key="f_hours")
+day_choice = st.sidebar.segmented_control("Days", ["All", "Weekday", "Weekend"], key="f_days") or "All"
+crash_kind = st.sidebar.segmented_control("Crash type", ["All", "Pedestrian", "Cyclist"], key="f_kind") or "All"
+road_choice = st.sidebar.segmented_control("Road surface", ["All", "Dry", "Wet or icy"], key="f_road",
                                            help="Wet or icy includes wet, snowy, icy and slushy roads.") or "All"
-serious_only = st.sidebar.toggle("Serious or fatal injuries only")
+serious_only = st.sidebar.toggle("Serious or fatal injuries only", key="f_serious")
+st.sidebar.button("Reset filters", on_click=reset_filters, width="stretch")
 
 days = {"All": DAYS, "Weekday": WEEKDAYS, "Weekend": WEEKEND}[day_choice]
 f = df[df["hour"].between(hours[0], hours[1]) & df["Day of Week"].isin(days)]
@@ -158,6 +169,21 @@ filtered = len(f) != len(df)
 st.title("Safer Roads: New Brunswick", text_alignment="center")
 st.caption("Analyzing crashes in the City of New Brunswick to help emergency services allocate resources",
            text_alignment="center")
+
+active = []
+if tuple(hours) != (0, 23):
+    active.append(f"{hour_label(hours[0])} to {hour_label(hours[1])}")
+if day_choice != "All":
+    active.append(f"{day_choice.lower()}s")
+if crash_kind != "All":
+    active.append(f"{crash_kind.lower()} crashes")
+if road_choice != "All":
+    active.append(f"{road_choice.lower()} roads")
+if serious_only:
+    active.append("serious or fatal only")
+if active:
+    st.info(f"**Filtered:** showing {len(f):,} of {len(df):,} crashes ({', '.join(active)}). "
+            "Use **Reset filters** in the sidebar to see everything.")
 
 if f.empty:
     st.warning("No crashes match these filters. Try widening them in the sidebar.")
