@@ -32,8 +32,8 @@ TYPE_SHORT = {"Same Direction (Rear End)": "Rear end", "Same Direction (Side Swi
               "Opposite Direction (Head On, Angular)": "Head-on", "Opposite Direction (Side Swipe)": "Opposite sideswipe",
               "Struck Parked Vehicle": "Parked vehicle", "Left Turn/U Turn": "Left/U-turn"}
 ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
-BASE_TILES = ESRI.format("World_Dark_Gray_Base")
-LABEL_TILES = ESRI.format("World_Dark_Gray_Reference")
+BASE_TILES = ESRI.format("World_Light_Gray_Base")
+LABEL_TILES = ESRI.format("World_Light_Gray_Reference")
 
 
 ABBREV = {"Avenue": "Ave", "Street": "St", "Boulevard": "Blvd", "Road": "Rd", "Place": "Pl",
@@ -104,19 +104,20 @@ def rank_table(counts, label, shorten):
     st.html(f"""
 <style>
 .bl {{ color: inherit; font-family: inherit; }}
-.bl-head {{ display:flex; justify-content:space-between; font-size:0.75rem; color:#94b0c2;
-            padding:0 0 8px 34px; text-transform:uppercase; letter-spacing:0.08em; }}
-.bl-row {{ display:flex; align-items:center; gap:12px; margin:8px 0; }}
-.bl-rank {{ width:22px; text-align:right; font-size:0.9rem; color:#94b0c2; }}
-.bl-track {{ position:relative; flex:1; height:34px; background:#262b44;
-             box-shadow: 0 0 0 2px #333c57; }}
-.bl-fill {{ position:absolute; inset:0 auto 0 0; background:#5d275d;
-            box-shadow: inset -4px 0 0 #b13e53; }}
-.bl-row.lead .bl-fill {{ background:#b13e53; box-shadow: inset -4px 0 0 #ef7d57; }}
-.bl-name {{ position:relative; line-height:34px; padding-left:12px; font-size:1rem; white-space:nowrap;
-            text-shadow: 2px 2px 0 #1a1c2c; }}
-.bl-val {{ width:48px; text-align:right; font-size:1.1rem; font-weight:700; color:#ffcd75;
-           text-shadow: 2px 2px 0 #1a1c2c; }}
+.bl-head {{ display:flex; justify-content:space-between; font-size:0.75rem; color:#5379AE;
+            padding:0 0 8px 34px; text-transform:uppercase; letter-spacing:0.08em; font-weight:600; }}
+.bl-row {{ display:flex; align-items:center; gap:12px; margin:7px 0; }}
+.bl-rank {{ width:22px; text-align:right; font-size:0.85rem; color:#5379AE; font-weight:600;
+            font-variant-numeric: tabular-nums; }}
+.bl-track {{ position:relative; flex:1; height:36px; background:#EEF3FB; }}
+.bl-fill {{ position:absolute; inset:0 auto 0 0; background:#A8C4EC;
+            box-shadow: inset -3px 0 0 #5379AE; }}
+.bl-row.lead .bl-fill {{ background:#0474C4; box-shadow: inset -3px 0 0 #06457F; }}
+.bl-row.lead .bl-name {{ color:#FFFFFF; }}
+.bl-name {{ position:relative; line-height:36px; padding-left:12px; font-size:0.95rem; white-space:nowrap;
+            color:#262B40; }}
+.bl-val {{ width:48px; text-align:right; font-size:1rem; font-weight:700; color:#06457F;
+           font-variant-numeric: tabular-nums; }}
 </style>
 <div class="bl">
   <div class="bl-head"><span>{label}</span><span>Crashes</span></div>
@@ -125,27 +126,31 @@ def rank_table(counts, label, shorten):
 
 
 # ---------- Sidebar filters ----------
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+WEEKEND = ["Saturday", "Sunday"]
+BAD_ROADS = ["Wet", "Snowy", "Icy", "Slush"]
+
 st.sidebar.header("Filters")
-st.sidebar.caption("Everything on the page updates as you change these.")
 
-hours = st.sidebar.slider("Hour of day", 0, 23, (0, 23), format="%d:00")
-days = st.sidebar.multiselect("Days", DAYS, default=DAYS)
-crash_kind = st.sidebar.radio("Crash type", ["All crashes", "Pedestrian", "Cyclist"])
-serious_only = st.sidebar.checkbox("Serious or fatal injuries only")
-surfaces = st.sidebar.multiselect(
-    "Road surface", ["Dry", "Wet", "Snowy", "Icy", "Slush"],
-    default=["Dry", "Wet", "Snowy", "Icy", "Slush"],
-    help="Pick only Wet, Snowy, Icy or Slush to see where bad weather makes things worse.")
+hours = st.sidebar.slider("Time of day", 0, 23, (0, 23), format="%d:00")
+day_choice = st.sidebar.segmented_control("Days", ["All", "Weekday", "Weekend"], default="All") or "All"
+crash_kind = st.sidebar.segmented_control("Crash type", ["All", "Pedestrian", "Cyclist"], default="All") or "All"
+road_choice = st.sidebar.segmented_control("Road surface", ["All", "Dry", "Wet or icy"], default="All",
+                                           help="Wet or icy includes wet, snowy, icy and slushy roads.") or "All"
+serious_only = st.sidebar.toggle("Serious or fatal injuries only")
 
+days = {"All": DAYS, "Weekday": WEEKDAYS, "Weekend": WEEKEND}[day_choice]
 f = df[df["hour"].between(hours[0], hours[1]) & df["Day of Week"].isin(days)]
 if crash_kind == "Pedestrian":
     f = f[f["Crash Type"] == "Pedestrian"]
 elif crash_kind == "Cyclist":
     f = f[f["Crash Type"] == "Pedalcyclist"]
+if road_choice == "Dry":
+    f = f[f["Surface Condition"] == "Dry"]
+elif road_choice == "Wet or icy":
+    f = f[f["Surface Condition"].isin(BAD_ROADS)]
 if serious_only:
     f = f[f["Highest Injury Severity Rating"].isin(SERIOUS)]
-if set(surfaces) != {"Dry", "Wet", "Snowy", "Icy", "Slush"}:
-    f = f[f["Surface Condition"].isin(surfaces)]
 
 filtered = len(f) != len(df)
 
@@ -179,7 +184,7 @@ with tab_map:
                     label_visibility="collapsed")
 
     if view == "Hotspots (2D)":
-        st.write("Red circles are the 15 busiest intersections for the current filters, sized by crash count. "
+        st.write("Blue circles are the 15 busiest intersections for the current filters, sized by crash count. "
                  "Small dots are pedestrian crashes, colored by the most serious injury.")
         spots = (f.dropna(subset=["intersection"])
                   .groupby("intersection")
@@ -196,7 +201,7 @@ with tab_map:
                 radius=max(4, 30 * row["crashes"] / biggest),
                 popup=f"{short_inter(name)}: {int(row['crashes'])} crashes",
                 tooltip=f"{short_inter(name)} ({int(row['crashes'])})",
-                color="#ef7d57", weight=2, fill=True, fill_color="#b13e53", fill_opacity=0.55,
+                color="#06457F", weight=2, fill=True, fill_color="#0474C4", fill_opacity=0.45,
             ).add_to(m)
         for _, row in peds.dropna(subset=["latitude", "longitude"]).iterrows():
             sev = row["Highest Injury Severity Rating"]
@@ -204,7 +209,7 @@ with tab_map:
                 location=[row["latitude"], row["longitude"]], radius=5,
                 popup=f"{short_street(row['streetname'])}: {SEV_SHORT.get(sev, sev)}",
                 tooltip=short_street(row["streetname"]),
-                color="#f4f4f4", weight=1, fill=True,
+                color="#FFFFFF", weight=1, fill=True,
                 fill_color=SEVERITY_COLORS.get(sev, "#94b0c2"), fill_opacity=1,
             ).add_to(m)
         map_html = m.get_root().render()
